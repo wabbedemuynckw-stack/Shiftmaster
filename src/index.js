@@ -2,7 +2,7 @@ require("dotenv").config();
 const { Client, GatewayIntentBits, ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, PermissionsBitField } = require("discord.js");
 const { pool, initDb, setting } = require("./db");
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
-const ids = { start:"sm_start", pause:"sm_pause", resume:"sm_resume", stop:"sm_stop", stats:"sm_stats" };
+const ids = { start:"sm_start", pause:"sm_pause", resume:"sm_resume", stop:"sm_stop", stats:"sm_stats", adminStatus:"sm_admin_status", adminRank:"sm_admin_rank" };
 const fmt = seconds => {
   seconds = Math.max(0, Math.floor(Number(seconds) || 0));
   const h=Math.floor(seconds/3600), m=Math.floor(seconds%3600/60), s=seconds%60;
@@ -18,6 +18,12 @@ async function logAction(guild, text) {
 async function activeShift(guildId,userId) {
   const r=await pool.query("SELECT * FROM shifts WHERE guild_id=$1 AND user_id=$2 AND ended_at IS NULL ORDER BY started_at DESC LIMIT 1",[guildId,userId]);
   return r.rows[0];
+}
+function adminPanelRows() {
+  return [new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId(ids.adminStatus).setLabel("Live shiftstatus").setStyle(ButtonStyle.Primary),
+    new ButtonBuilder().setCustomId(ids.adminRank).setLabel("Ranglijst").setStyle(ButtonStyle.Secondary)
+  )];
 }
 function panelRows() {
   return [new ActionRowBuilder().addComponents(
@@ -80,6 +86,10 @@ client.once("ready",async()=>{
 client.on("interactionCreate",async i=>{
   try {
     if(i.isChatInputCommand()) {
+      if(i.commandName==="adminpaneel") {
+        if(!isOwner(i)) return i.reply({content:"⛔ Alleen de eigenaar van deze Discord-server mag het adminpaneel openen.",ephemeral:true});
+        return i.reply({embeds:[new EmbedBuilder().setColor(0xD4A017).setTitle("Belgie RP Official — Adminpaneel").setDescription("Alleen jij als servereigenaar kunt deze beheerknoppen gebruiken. Voor instellingen gebruik je ook /shiftkanalen en /pauzelimiet.")],components:adminPanelRows(),ephemeral:true});
+      }
       if(i.commandName==="shiftpaneel") {
         if(!isOwner(i)) return i.reply({content:"⛔ Alleen de eigenaar van deze Discord-server mag dit instellen.",ephemeral:true});
         const cfg=await setting(i.guildId);
@@ -114,6 +124,22 @@ client.on("interactionCreate",async i=>{
         const lines=r.rows.map(x=>`• <@${x.user_id}> — ${x.pause_started_at?"⏸️ Pauze":"🟢 Aan het werk"}`);
         return i.reply({embeds:[new EmbedBuilder().setTitle("Actieve shifts").setDescription(lines.join("\n")||"Niemand is momenteel aan het werken.").setColor(0x5865F2)]});
       }
+    }
+    if(i.isButton() && [ids.adminStatus,ids.adminRank].includes(i.customId)) {
+      if(!isOwner(i)) return i.reply({content:"⛔ Alleen de eigenaar van deze Discord-server mag deze beheerknop gebruiken.",ephemeral:true});
+      if(i.customId===ids.adminStatus) {
+        const r=await pool.query("SELECT * FROM shifts WHERE guild_id=$1 AND ended_at IS NULL ORDER BY started_at",[i.guildId]);
+        const lines=r.rows.map(x=>`• <@${x.user_id}> — ${x.pause_started_at?"⏸️ Pauze":"🟢 Aan het werk"}`);
+        return i.update({embeds:[new EmbedBuilder().setTitle("Admin — Actieve shifts").setDescription(lines.join("\\n")||"Niemand is momenteel aan het werken.").setColor(0xD4A017)]});
+      }
+      const r=await pool.query(`
+        SELECT user_id,MAX(username) username,
+        SUM(EXTRACT(EPOCH FROM (COALESCE(ended_at,NOW())-started_at))-pause_seconds-
+        CASE WHEN pause_started_at IS NOT NULL THEN EXTRACT(EPOCH FROM (NOW()-pause_started_at)) ELSE 0 END) seconds
+        FROM shifts WHERE guild_id=$1 GROUP BY user_id ORDER BY seconds DESC LIMIT 10
+      `,[i.guildId]);
+      const lines=r.rows.map((x,n)=>`**${n+1}.** <@${x.user_id}> — ${fmt(x.seconds)}`);
+      return i.update({embeds:[new EmbedBuilder().setTitle("Admin — Levenslange ranglijst").setDescription(lines.join("\\n")||"Nog geen shifts geregistreerd.").setColor(0xD4A017)]});
     }
     if(i.isButton() && Object.values(ids).includes(i.customId)) {
       if(i.customId===ids.stats) {
