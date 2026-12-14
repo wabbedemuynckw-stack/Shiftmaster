@@ -8,7 +8,7 @@ const fmt = seconds => {
   const h=Math.floor(seconds/3600), m=Math.floor(seconds%3600/60), s=seconds%60;
   return [h+"u",m+"m",s+"s"].join(" ");
 };
-const isAdmin = i => i.memberPermissions?.has(PermissionsBitField.Flags.ManageGuild);
+const isOwner = i => Boolean(i.guild && i.guild.ownerId === i.user.id);
 async function logAction(guild, text) {
   const cfg=await setting(guild.id);
   if (!cfg.log_channel_id) return;
@@ -81,7 +81,7 @@ client.on("interactionCreate",async i=>{
   try {
     if(i.isChatInputCommand()) {
       if(i.commandName==="shiftpaneel") {
-        if(!isAdmin(i)) return i.reply({content:"Alleen beheerders met Server beheren mogen dit doen.",ephemeral:true});
+        if(!isOwner(i)) return i.reply({content:"⛔ Alleen de eigenaar van deze Discord-server mag dit instellen.",ephemeral:true});
         const cfg=await setting(i.guildId);
         const msg=await i.channel.send({embeds:[new EmbedBuilder().setColor(0x5865F2).setTitle("ShiftMaster").setDescription("Gebruik de knoppen hieronder om je shift en pauzes te beheren. Je statistieken zijn alleen voor jou zichtbaar.")],components:panelRows()});
         await pool.query("UPDATE guild_settings SET panel_channel_id=$1,panel_message_id=$2 WHERE guild_id=$3",[i.channelId,msg.id,i.guildId]);
