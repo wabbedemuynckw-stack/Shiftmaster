@@ -98,13 +98,13 @@ client.on("interactionCreate",async i=>{
         return i.reply({content:"Het ShiftMaster-paneel is geplaatst!",ephemeral:true});
       }
       if(i.commandName==="shiftkanalen") {
-        if(!isAdmin(i)) return i.reply({content:"Alleen beheerders met Server beheren mogen dit doen.",ephemeral:true});
+        if(!isOwner(i)) return i.reply({content:"Alleen beheerders met Server beheren mogen dit doen.",ephemeral:true});
         const ch=i.options.getChannel("meldingen");
         await pool.query("INSERT INTO guild_settings(guild_id,log_channel_id) VALUES($1,$2) ON CONFLICT(guild_id) DO UPDATE SET log_channel_id=EXCLUDED.log_channel_id",[i.guildId,ch.id]);
         return i.reply({content:`Shiftmeldingen worden vanaf nu geplaatst in ${ch}.`,ephemeral:true});
       }
       if(i.commandName==="pauzelimiet") {
-        if(!isAdmin(i)) return i.reply({content:"Alleen beheerders met Server beheren mogen dit doen.",ephemeral:true});
+        if(!isOwner(i)) return i.reply({content:"Alleen beheerders met Server beheren mogen dit doen.",ephemeral:true});
         const n=i.options.getInteger("aantal");
         await pool.query("INSERT INTO guild_settings(guild_id,max_pauses) VALUES($1,$2) ON CONFLICT(guild_id) DO UPDATE SET max_pauses=EXCLUDED.max_pauses",[i.guildId,n]);
         return i.reply({content:n===0?"Pauzes zijn onbeperkt.":`Maximum ingesteld op ${n} pauzes per shift.`,ephemeral:true});
