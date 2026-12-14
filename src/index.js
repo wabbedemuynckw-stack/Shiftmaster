@@ -70,7 +70,13 @@ async function handleShift(i, action) {
     return i.reply({content:`Je shift is beëindigd. Gewerkte tijd: **${fmt(worked)}**.`,ephemeral:true});
   }
 }
-client.once("ready",()=>console.log(`ShiftMaster actief als ${client.user.tag}`));
+client.once("ready",async()=>{
+  client.user.setPresence({ status:"online", activities:[{ name:"Belgie RP Official | Roblox EH", type:0 }] });
+  for (const guild of client.guilds.cache.values()) {
+    await guild.members.me?.setNickname("Belgie RP Official").catch(()=>{});
+  }
+  console.log(`Belgie RP Official actief als ${client.user.tag}`);
+});
 client.on("interactionCreate",async i=>{
   try {
     if(i.isChatInputCommand()) {
