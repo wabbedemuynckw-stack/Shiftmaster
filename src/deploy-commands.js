@@ -1,6 +1,7 @@
 require("dotenv").config();
 const { REST, Routes, SlashCommandBuilder, ChannelType, PermissionFlagsBits } = require("discord.js");
 const commands = [
+  new SlashCommandBuilder().setName("adminpaneel").setDescription("Open het eigenaar-only beheerpaneel"),
   new SlashCommandBuilder().setName("shiftpaneel").setDescription("Plaats het ShiftMaster-knoppenpaneel in dit kanaal"),
   new SlashCommandBuilder().setName("shiftkanalen").setDescription("Stel het aparte meldingenkanaal in")
     .addChannelOption(o => o.setName("meldingen").setDescription("Kanaal voor shiftmeldingen").addChannelTypes(ChannelType.GuildText).setRequired(true)),
