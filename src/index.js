@@ -130,7 +130,7 @@ client.on("interactionCreate",async i=>{
       if(i.customId===ids.adminStatus) {
         const r=await pool.query("SELECT * FROM shifts WHERE guild_id=$1 AND ended_at IS NULL ORDER BY started_at",[i.guildId]);
         const lines=r.rows.map(x=>`• <@${x.user_id}> — ${x.pause_started_at?"⏸️ Pauze":"🟢 Aan het werk"}`);
-        return i.update({embeds:[new EmbedBuilder().setTitle("Admin — Actieve shifts").setDescription(lines.join("\\n")||"Niemand is momenteel aan het werken.").setColor(0xD4A017)]});
+        return i.update({embeds:[new EmbedBuilder().setTitle("Admin — Actieve shifts").setDescription(lines.join("\n")||"Niemand is momenteel aan het werken.").setColor(0xD4A017)]});
       }
       const r=await pool.query(`
         SELECT user_id,MAX(username) username,
@@ -139,7 +139,7 @@ client.on("interactionCreate",async i=>{
         FROM shifts WHERE guild_id=$1 GROUP BY user_id ORDER BY seconds DESC LIMIT 10
       `,[i.guildId]);
       const lines=r.rows.map((x,n)=>`**${n+1}.** <@${x.user_id}> — ${fmt(x.seconds)}`);
-      return i.update({embeds:[new EmbedBuilder().setTitle("Admin — Levenslange ranglijst").setDescription(lines.join("\\n")||"Nog geen shifts geregistreerd.").setColor(0xD4A017)]});
+      return i.update({embeds:[new EmbedBuilder().setTitle("Admin — Levenslange ranglijst").setDescription(lines.join("\n")||"Nog geen shifts geregistreerd.").setColor(0xD4A017)]});
     }
     if(i.isButton() && Object.values(ids).includes(i.customId)) {
       if(i.customId===ids.stats) {
