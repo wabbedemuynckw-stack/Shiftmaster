@@ -1,8 +1,8 @@
 {
-  "name": "shiftmaster-discord-bot",
+  "name": "belgie-rp-official-discord-bot",
   "version": "1.0.0",
   "private": true,
-  "description": "Nederlandstalige Discord shiftbot met knoppen en statistieken",
+  "description": "Belgie RP Official Discord shiftbot",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
